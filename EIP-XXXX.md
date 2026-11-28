@@ -3,7 +3,7 @@ eip: XXXX
 title: Cryptographic Proof Attachment Standard
 description: A minimal, composable interface for attaching cryptographic proofs to arbitrary on-chain assets through bounded DAG dependencies.
 author: Nidhal Ferjani (@nidhal-ferjani)
-discussions-to: https://ethereum-magicians.org/t/erc-xxxx-cryptographic-proof-attachment-standard/[TO_BE_CREATED]
+discussions-to: https://ethereum-magicians.org/t/draft-erc-cryptographic-proof-attachment-standard/30541
 status: Draft
 type: Standards Track
 category: ERC

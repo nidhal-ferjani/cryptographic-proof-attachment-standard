@@ -179,7 +179,8 @@ mirror the **Test Cases** section of the EIP draft:
 ## Status
 
 Draft. Discussion thread on Ethereum Magicians:
-*to be created — please link the URL once the thread is open.*
+[Draft ERC: Cryptographic Proof Attachment Standard](https://ethereum-magicians.org/t/draft-erc-cryptographic-proof-attachment-standard/30541).  
+Ethereum ERCs pull request: [`ethereum/ERCs#2238`](https://github.com/ethereum/ERCs/pull/2238).
 
 ## License
 
