@@ -1,0 +1,30 @@
+name: Feature request / spec discussion
+description: Propose a change to the reference implementation or a clarification to the spec.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For normative changes to the spec, please **also** open a thread on
+        Ethereum Magicians and link it here.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem statement
+      description: What use-case is not served today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: input
+    id: magicians
+    attributes:
+      label: Ethereum Magicians thread URL (if applicable)

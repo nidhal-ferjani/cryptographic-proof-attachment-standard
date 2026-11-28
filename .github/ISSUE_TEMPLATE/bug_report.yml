@@ -1,0 +1,36 @@
+name: Bug report
+description: Report a bug in the reference implementation or examples.
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to file a bug. **Please do not file
+        security vulnerabilities here.** See `SECURITY.md`.
+  - type: input
+    id: version
+    attributes:
+      label: Commit SHA or tag
+      placeholder: "e.g. v0.1.0 or abc1234"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: A failing Foundry test is ideal.
+      render: solidity
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+    validations:
+      required: true

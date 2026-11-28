@@ -1,0 +1,24 @@
+ERC-XXXX — Cryptographic Proof Attachment Standard (Draft)
+Copyright (c) 2025-2026 Nidhal Ferjani and ERC-XXXX contributors
+
+This repository is a Draft ERC (CC0 spec + MIT reference registry).
+SPDX-License-Identifier in each file controls if a map and a header disagree.
+
+License split (EIP process):
+
+  CC0-1.0 (LICENSE-SPEC)
+    EIP-XXXX.md
+    specification/
+    docs/
+    contracts/interfaces/IERCXXXX.sol
+
+  MIT (LICENSE)
+    contracts/core/          reference implementation
+    contracts/extensions/
+    contracts/examples/
+    test/
+    script/
+
+Third-party
+  forge-std                 MIT OR Apache-2.0
+  OpenZeppelin Contracts    MIT

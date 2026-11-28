@@ -1,0 +1,23 @@
+{
+  "extends": "solhint:recommended",
+  "rules": {
+    "compiler-version": ["error", "^0.8.20"],
+    "func-visibility": ["error", { "ignoreConstructors": true }],
+    "constructor-syntax": "error",
+    "imports-on-top": "error",
+    "quotes": ["error", "double"],
+    "no-empty-blocks": "off",
+    "not-rely-on-time": "off",
+    "reason-string": "off",
+    "const-name-snakecase": "off",
+    "var-name-mixedcase": "off",
+    "func-name-mixedcase": "off",
+    "immutable-vars-naming": "off",
+    "avoid-low-level-calls": "off",
+    "no-inline-assembly": "off",
+    "gas-custom-errors": "off",
+    "one-contract-per-file": "off",
+    "ordering": "off",
+    "max-line-length": ["warn", 120]
+  }
+}
