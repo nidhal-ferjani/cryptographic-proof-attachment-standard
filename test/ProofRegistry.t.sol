@@ -6,16 +6,31 @@ import {ProofRegistry} from "../contracts/core/ProofRegistry.sol";
 import {IERCXXXX} from "../contracts/interfaces/IERCXXXX.sol";
 import {IERC165} from "@openzeppelin/contracts/utils/introspection/IERC165.sol";
 
-/// @notice Covers the 9 mandatory test cases in EIP-XXXX, plus B-hybrid head alignment.
+/// @dev Minimal extension demonstrating opt-in custom flag bit authorization via hook.
+contract CustomFlagRegistry is ProofRegistry {
+    uint256 public constant FLAG_CUSTOM_AUDIT = 1 << 2;
+
+    constructor(address initialOwner) ProofRegistry(initialOwner) {}
+
+    function _authorizeCustomFlags(bytes32, uint256 customSet, uint256 customClear) internal view override {
+        uint256 touched = customSet | customClear;
+        if ((touched & ~FLAG_CUSTOM_AUDIT) != 0) revert UnsupportedFlagBit();
+        if (msg.sender != owner) revert NotOwner();
+    }
+}
+
+/// @notice Covers the 9 mandatory test cases in EIP-XXXX, B-hybrid head alignment,
+///         and adversarial nonce / flag-mask / role-separation / extension scenarios.
 contract ProofRegistryTest is Test {
     ProofRegistry internal reg;
     address internal owner = address(0xA11CE);
     address internal alice = address(0xA1);
     address internal bob = address(0xB0);
     address internal verifier = address(0xCAFE);
+    address internal challenger = address(0xC4A1);
 
     bytes32 internal constant ASSET = keccak256("asset/1");
-    bytes4 internal constant IERCXXXX_ID = 0x7118c651;
+    bytes4 internal constant IERCXXXX_ID = 0x1d613507;
 
     event ProofAttached(
         bytes32 indexed assetId,
@@ -36,8 +51,10 @@ contract ProofRegistryTest is Test {
 
     function setUp() public {
         reg = new ProofRegistry(owner);
-        vm.prank(owner);
+        vm.startPrank(owner);
         reg.setVerifier(ASSET, verifier, true);
+        reg.setChallenger(ASSET, challenger, true);
+        vm.stopPrank();
     }
 
     function _predictProofId(address submitter, bytes32 assetId, bytes32 proofHash, uint256 nonce)
@@ -65,6 +82,7 @@ contract ProofRegistryTest is Test {
         assertEq(pid, predicted);
         assertTrue(reg.proofExists(pid));
         assertEq(reg.getProofCount(ASSET), 1);
+        assertEq(reg.submitterNonce(ASSET, alice), 1);
 
         (
             bytes32 a,
@@ -122,6 +140,52 @@ contract ProofRegistryTest is Test {
     }
 
     // ------------------------------------------------------------------
+    // 1b. Adversarial: per-(assetId, submitter) nonce front-run immunity
+    // ------------------------------------------------------------------
+    function test_AttachProof_FrontRunByOtherSubmitterDoesNotBreakPrecomputedId() public {
+        bytes32[] memory none = new bytes32[](0);
+        bytes32 h1 = keccak256("alice-p1");
+        bytes32 h2 = keccak256("alice-p2");
+
+        // Alice precomputes her first proofId off-chain (nonce = 0) and prepares a dependent tx.
+        uint256 aliceNonce = reg.submitterNonce(ASSET, alice);
+        assertEq(aliceNonce, 0);
+        bytes32 predictedP1 = _predictProofId(alice, ASSET, h1, aliceNonce);
+        bytes32[] memory depsForP2 = new bytes32[](1);
+        depsForP2[0] = predictedP1;
+
+        // Attacker Bob front-runs by attaching 3 proofs to the exact same ASSET first.
+        for (uint256 i; i < 3; ++i) {
+            vm.prank(bob);
+            reg.attachProof(ASSET, keccak256(abi.encode("bob-spam", i)), "", none);
+        }
+        assertEq(reg.getProofCount(ASSET), 3);
+        assertEq(reg.submitterNonce(ASSET, bob), 3);
+        assertEq(reg.submitterNonce(ASSET, alice), 0);
+
+        // Alice's two same-block calls still succeed with her exact precomputed ID.
+        vm.prank(alice);
+        bytes32 actualP1 = reg.attachProof(ASSET, h1, "", none);
+        assertEq(actualP1, predictedP1);
+
+        vm.prank(alice);
+        bytes32 actualP2 = reg.attachProof(ASSET, h2, "", depsForP2);
+        assertTrue(reg.proofExists(actualP2));
+        assertEq(reg.submitterNonce(ASSET, alice), 2);
+    }
+
+    function test_AttachProof_RevertDoesNotIncrementNonce() public {
+        bytes32[] memory badDeps = new bytes32[](1);
+        badDeps[0] = bytes32(uint256(0xDEAD));
+
+        vm.prank(alice);
+        vm.expectRevert(abi.encodeWithSelector(ProofRegistry.DependencyMissing.selector, badDeps[0]));
+        reg.attachProof(ASSET, keccak256("fail"), "", badDeps);
+
+        assertEq(reg.submitterNonce(ASSET, alice), 0);
+    }
+
+    // ------------------------------------------------------------------
     // 2. Dependency cap
     // ------------------------------------------------------------------
     function test_AttachProof_RevertsWhen_DepsExceedMax() public {
@@ -143,11 +207,11 @@ contract ProofRegistryTest is Test {
     }
 
     // ------------------------------------------------------------------
-    // 4. Self-reference (deterministic proofId, nonce = getProofCount before commit)
+    // 4. Self-reference (deterministic proofId, per-(assetId, submitter) nonce)
     // ------------------------------------------------------------------
     function test_AttachProof_RevertsWhen_SelfReference() public {
         bytes32 hash_ = keccak256("h");
-        uint256 nextNonce = reg.getProofCount(ASSET); // 0 on a fresh asset
+        uint256 nextNonce = reg.submitterNonce(ASSET, alice);
         bytes32 predicted = _predictProofId(alice, ASSET, hash_, nextNonce);
         bytes32[] memory deps = new bytes32[](1);
         deps[0] = predicted;
@@ -216,9 +280,9 @@ contract ProofRegistryTest is Test {
     }
 
     // ------------------------------------------------------------------
-    // 7. Flag authorization
+    // 7. Flag authorization, role separation, masks & commutativity
     // ------------------------------------------------------------------
-    function test_SetProofFlags_OnlyVerifierCanSetVerified() public {
+    function test_SetProofFlags_OnlyVerifierCanSetOrClearVerified() public {
         bytes32[] memory none = new bytes32[](0);
         vm.prank(alice);
         bytes32 pid = reg.attachProof(ASSET, keccak256("h"), "", none);
@@ -227,79 +291,215 @@ contract ProofRegistryTest is Test {
 
         vm.prank(alice);
         vm.expectRevert(ProofRegistry.NotVerifier.selector);
-        reg.setProofFlags(pid, verifiedFlag);
+        reg.setProofFlags(pid, verifiedFlag, 0);
+
+        vm.prank(challenger);
+        vm.expectRevert(ProofRegistry.NotVerifier.selector);
+        reg.setProofFlags(pid, verifiedFlag, 0);
 
         vm.prank(verifier);
         vm.expectEmit(true, true, false, true);
         emit ProofFlagsUpdated(pid, verifier, 0, verifiedFlag);
-        reg.setProofFlags(pid, verifiedFlag);
-    }
+        reg.setProofFlags(pid, verifiedFlag, 0);
 
-    function test_SetProofFlags_FlaggingOpenButClearingOwnerOnly() public {
-        bytes32[] memory none = new bytes32[](0);
-        vm.prank(alice);
-        bytes32 pid = reg.attachProof(ASSET, keccak256("h"), "", none);
+        vm.prank(owner);
+        vm.expectRevert(ProofRegistry.NotVerifier.selector);
+        reg.setProofFlags(pid, 0, verifiedFlag);
 
-        uint256 flaggedFlag = reg.FLAG_FLAGGED();
-
-        vm.prank(bob);
+        vm.prank(verifier);
         vm.expectEmit(true, true, false, true);
-        emit ProofFlagsUpdated(pid, bob, 0, flaggedFlag);
-        reg.setProofFlags(pid, flaggedFlag);
-
-        vm.prank(bob);
-        vm.expectRevert(ProofRegistry.NotOwner.selector);
-        reg.setProofFlags(pid, 0);
-
-        vm.prank(owner);
-        reg.setProofFlags(pid, 0);
+        emit ProofFlagsUpdated(pid, verifier, verifiedFlag, 0);
+        reg.setProofFlags(pid, 0, verifiedFlag);
     }
 
-    function test_SetProofFlags_CustomBitsOwnerOnly() public {
+    function test_SetProofFlags_FlaggingRequiresChallengerOrOwner() public {
         bytes32[] memory none = new bytes32[](0);
         vm.prank(alice);
         bytes32 pid = reg.attachProof(ASSET, keccak256("h"), "", none);
 
-        uint256 customBit = 1 << 2;
         uint256 flaggedFlag = reg.FLAG_FLAGGED();
 
+        // Random address cannot grief by raising FLAG_FLAGGED.
         vm.prank(bob);
+        vm.expectRevert(ProofRegistry.NotAuthorizedToFlag.selector);
+        reg.setProofFlags(pid, flaggedFlag, 0);
+
+        // Verifier is NOT a challenger by default (separation of duties).
+        vm.prank(verifier);
+        vm.expectRevert(ProofRegistry.NotAuthorizedToFlag.selector);
+        reg.setProofFlags(pid, flaggedFlag, 0);
+
+        // Registered challenger can raise FLAG_FLAGGED.
+        vm.prank(challenger);
+        vm.expectEmit(true, true, false, true);
+        emit ProofFlagsUpdated(pid, challenger, 0, flaggedFlag);
+        reg.setProofFlags(pid, flaggedFlag, 0);
+
+        // Challenger cannot clear FLAG_FLAGGED; only owner (resolver) can.
+        vm.prank(challenger);
         vm.expectRevert(ProofRegistry.NotOwner.selector);
-        reg.setProofFlags(pid, customBit);
+        reg.setProofFlags(pid, 0, flaggedFlag);
 
         vm.prank(owner);
-        reg.setProofFlags(pid, customBit);
-
-        // Non-owner cannot wipe custom bits when raising FLAG_FLAGGED.
-        vm.prank(bob);
-        vm.expectRevert(ProofRegistry.NotOwner.selector);
-        reg.setProofFlags(pid, flaggedFlag);
-
-        // Non-owner can raise FLAG_FLAGGED while preserving custom bits.
-        vm.prank(bob);
-        reg.setProofFlags(pid, customBit | flaggedFlag);
-
-        (,,,,,,,, uint256 flags) = reg.getProof(pid);
-        assertEq(flags, customBit | flaggedFlag);
+        vm.expectEmit(true, true, false, true);
+        emit ProofFlagsUpdated(pid, owner, flaggedFlag, 0);
+        reg.setProofFlags(pid, 0, flaggedFlag);
     }
 
-    function test_SetProofFlags_NoOpDoesNotEmit() public {
+    function test_SetProofFlags_ConcurrentDisjointMasksCommute() public {
+        bytes32[] memory none = new bytes32[](0);
+        uint256 verifiedFlag = reg.FLAG_VERIFIED();
+        uint256 flaggedFlag = reg.FLAG_FLAGGED();
+        uint256 bothFlags = verifiedFlag | flaggedFlag;
+
+        vm.prank(alice);
+        bytes32 pidA = reg.attachProof(ASSET, keccak256("order-A"), "", none);
+        vm.prank(alice);
+        bytes32 pidB = reg.attachProof(ASSET, keccak256("order-B"), "", none);
+
+        // Order 1: verifier sets FLAG_VERIFIED, then challenger raises FLAG_FLAGGED.
+        vm.prank(verifier);
+        vm.expectEmit(true, true, false, true);
+        emit ProofFlagsUpdated(pidA, verifier, 0, verifiedFlag);
+        reg.setProofFlags(pidA, verifiedFlag, 0);
+
+        vm.prank(challenger);
+        vm.expectEmit(true, true, false, true);
+        emit ProofFlagsUpdated(pidA, challenger, verifiedFlag, bothFlags);
+        reg.setProofFlags(pidA, flaggedFlag, 0);
+
+        // Order 2 (front-run): challenger raises FLAG_FLAGGED BEFORE verifier sets FLAG_VERIFIED.
+        vm.prank(challenger);
+        vm.expectEmit(true, true, false, true);
+        emit ProofFlagsUpdated(pidB, challenger, 0, flaggedFlag);
+        reg.setProofFlags(pidB, flaggedFlag, 0);
+
+        vm.prank(verifier);
+        vm.expectEmit(true, true, false, true);
+        emit ProofFlagsUpdated(pidB, verifier, flaggedFlag, bothFlags);
+        reg.setProofFlags(pidB, verifiedFlag, 0);
+
+        // Final states are identical in both orders.
+        (,,,,,,,, uint256 flagsA) = reg.getProof(pidA);
+        (,,,,,,,, uint256 flagsB) = reg.getProof(pidB);
+        assertEq(flagsA, bothFlags);
+        assertEq(flagsB, bothFlags);
+
+        // Owner clearing FLAG_FLAGGED preserves FLAG_VERIFIED without requiring verifier role.
+        vm.prank(owner);
+        reg.setProofFlags(pidB, 0, flaggedFlag);
+        (,,,,,,,, uint256 afterClear) = reg.getProof(pidB);
+        assertEq(afterClear, verifiedFlag);
+    }
+
+    function test_SetProofFlags_ConflictingMasksRevert() public {
         bytes32[] memory none = new bytes32[](0);
         vm.prank(alice);
         bytes32 pid = reg.attachProof(ASSET, keccak256("h"), "", none);
+
+        uint256 flaggedFlag = reg.FLAG_FLAGGED();
+        uint256 verifiedFlag = reg.FLAG_VERIFIED();
+
+        vm.prank(owner);
+        vm.expectRevert(ProofRegistry.ConflictingFlagMasks.selector);
+        reg.setProofFlags(pid, flaggedFlag, flaggedFlag);
+
+        vm.prank(verifier);
+        vm.expectRevert(ProofRegistry.ConflictingFlagMasks.selector);
+        reg.setProofFlags(pid, verifiedFlag | flaggedFlag, verifiedFlag);
+    }
+
+    function test_SetProofFlags_UnauthorizedNoOpStillReverts() public {
+        bytes32[] memory none = new bytes32[](0);
+        vm.prank(alice);
+        bytes32 pid = reg.attachProof(ASSET, keccak256("h"), "", none);
+
+        uint256 verifiedFlag = reg.FLAG_VERIFIED();
+        vm.prank(verifier);
+        reg.setProofFlags(pid, verifiedFlag, 0);
+
+        // Even though FLAG_VERIFIED is already set, unauthorized caller MUST still revert.
+        vm.prank(bob);
+        vm.expectRevert(ProofRegistry.NotVerifier.selector);
+        reg.setProofFlags(pid, verifiedFlag, 0);
+    }
+
+    function test_SetProofFlags_AuthorizedNoOpDoesNotEmit() public {
+        bytes32[] memory none = new bytes32[](0);
+        vm.prank(alice);
+        bytes32 pid = reg.attachProof(ASSET, keccak256("h"), "", none);
+
+        uint256 verifiedFlag = reg.FLAG_VERIFIED();
+        vm.prank(verifier);
+        reg.setProofFlags(pid, verifiedFlag, 0);
+
+        vm.recordLogs();
+        vm.prank(verifier);
+        reg.setProofFlags(pid, verifiedFlag, 0);
+        assertEq(vm.getRecordedLogs().length, 0);
 
         vm.recordLogs();
         vm.prank(bob);
-        reg.setProofFlags(pid, 0);
+        reg.setProofFlags(pid, 0, 0);
         assertEq(vm.getRecordedLogs().length, 0);
     }
 
+    function test_SetProofFlags_UnsupportedBitsRevert() public {
+        bytes32[] memory none = new bytes32[](0);
+        vm.prank(alice);
+        bytes32 pid = reg.attachProof(ASSET, keccak256("h"), "", none);
+
+        // Even owner cannot set or clear undocumented bits 2..255 on base ProofRegistry.
+        vm.prank(owner);
+        vm.expectRevert(ProofRegistry.UnsupportedFlagBit.selector);
+        reg.setProofFlags(pid, 1 << 2, 0);
+
+        vm.prank(owner);
+        vm.expectRevert(ProofRegistry.UnsupportedFlagBit.selector);
+        reg.setProofFlags(pid, 0, 1 << 255);
+    }
+
+    function test_SetProofFlags_CustomExtensionHookWorks() public {
+        CustomFlagRegistry ext = new CustomFlagRegistry(owner);
+        bytes32[] memory none = new bytes32[](0);
+        vm.prank(alice);
+        bytes32 pid = ext.attachProof(ASSET, keccak256("ext"), "", none);
+
+        uint256 bit2 = ext.FLAG_CUSTOM_AUDIT();
+
+        // Non-owner cannot set bit 2.
+        vm.prank(bob);
+        vm.expectRevert(ProofRegistry.NotOwner.selector);
+        ext.setProofFlags(pid, bit2, 0);
+
+        // Owner can set and clear bit 2.
+        vm.prank(owner);
+        ext.setProofFlags(pid, bit2, 0);
+        (,,,,,,,, uint256 f1) = ext.getProof(pid);
+        assertEq(f1, bit2);
+
+        // Unsupported bit 3 still reverts even for owner.
+        vm.prank(owner);
+        vm.expectRevert(ProofRegistry.UnsupportedFlagBit.selector);
+        ext.setProofFlags(pid, 1 << 3, 0);
+
+        vm.prank(owner);
+        ext.setProofFlags(pid, 0, bit2);
+        (,,,,,,,, uint256 f2) = ext.getProof(pid);
+        assertEq(f2, 0);
+    }
+
     // ------------------------------------------------------------------
-    // 8. Non-existent reads
+    // 8. Non-existent reads & flag updates
     // ------------------------------------------------------------------
     function test_GetProof_RevertsForUnknown() public {
         vm.expectRevert(ProofRegistry.ProofNotFound.selector);
         reg.getProof(bytes32(uint256(0xDEAD)));
+    }
+
+    function test_SetProofFlags_RevertsForUnknown() public {
+        vm.expectRevert(ProofRegistry.ProofNotFound.selector);
+        reg.setProofFlags(bytes32(uint256(0xDEAD)), 0, 0);
     }
 
     function test_ProofExists_FalseForUnknown() public view {

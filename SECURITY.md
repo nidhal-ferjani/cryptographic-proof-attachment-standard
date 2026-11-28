@@ -36,7 +36,10 @@ The reference implementation defends against:
 - DoS via dependency arrays (hard cap `MAX_DEPENDENCIES = 16`).
 - DoS via oversized metadata (per-implementation cap `MAX_METADATA_LEN()`, MUST `>= 256`, MUST be immutable post-deployment; reference impl chooses 16384 to support inline state / MPT / ZK proofs).
 - Self-reference cycles (deterministic `proofId` + direct check).
-- Unauthorized `FLAG_VERIFIED` setting (verifier role gating).
+- Unauthorized `FLAG_VERIFIED` setting (per-`assetId` verifier role gating).
+- Unauthorized `FLAG_FLAGGED` griefing (separated per-`assetId` challenger / owner gating for raising; owner-only clearing).
+- Multi-role flag race conditions (atomic disjoint `setMask` / `clearMask` updates with overlap revert and default rejection of unsupported bits `2..255`).
+- Nonce front-running on off-chain `proofId` precomputation (per-`(assetId, submitter)` monotonic `submitterNonce`).
 - Cross-context `assetId` collisions (domain-separated `proofId` derivation).
 
 Transitive dependency cycles are **not** prevented on-chain; applications MUST

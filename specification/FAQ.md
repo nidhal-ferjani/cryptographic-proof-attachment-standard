@@ -62,12 +62,13 @@ The two reserved bits define four observable states:
 ```mermaid
 stateDiagram-v2
     [*] --> Pending: attachProof
-    Pending --> Verified: verifier · setProofFlags(FLAG_VERIFIED)
-    Pending --> Flagged: anyone · setProofFlags(FLAG_FLAGGED)
-    Verified --> Disputed: anyone · setProofFlags(FLAG_VERIFIED | FLAG_FLAGGED)
-    Flagged --> Pending: owner · setProofFlags(0)
-    Disputed --> Verified: owner · setProofFlags(FLAG_VERIFIED)
-    Disputed --> Flagged: verifier · setProofFlags(FLAG_FLAGGED)
+    Pending --> Verified: verifier · setProofFlags(id, FLAG_VERIFIED, 0)
+    Pending --> Flagged: challenger/owner · setProofFlags(id, FLAG_FLAGGED, 0)
+    Verified --> Disputed: challenger/owner · setProofFlags(id, FLAG_FLAGGED, 0)
+    Flagged --> Disputed: verifier · setProofFlags(id, FLAG_VERIFIED, 0)
+    Flagged --> Pending: owner · setProofFlags(id, 0, FLAG_FLAGGED)
+    Disputed --> Verified: owner · setProofFlags(id, 0, FLAG_FLAGGED)
+    Disputed --> Flagged: verifier · setProofFlags(id, 0, FLAG_VERIFIED)
 
     note right of Pending
         flags == 0
@@ -75,20 +76,20 @@ stateDiagram-v2
     end note
     note right of Verified
         flags & FLAG_VERIFIED
-        only authorized verifier can set
+        only authorized verifier can set/clear
     end note
     note left of Flagged
         flags & FLAG_FLAGGED
-        anyone can RAISE
-        only owner can CLEAR
+        only challenger/owner can RAISE
+        only owner (resolver) can CLEAR
     end note
     note left of Disputed
         both bits set simultaneously
-        during ongoing challenge
+        disjoint masks commute in both orders
     end note
 ```
 
-Bits 2..255 are implementation-defined and do not appear in this lifecycle.
+Bits 2..255 are unsupported by default on base `ProofRegistry` (reverts `UnsupportedFlagBit`) and can be opted into by extensions overriding `_authorizeCustomFlags`.
 
 ## What happens to children when a parent is flagged?
 
