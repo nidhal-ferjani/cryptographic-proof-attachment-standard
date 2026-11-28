@@ -7,9 +7,16 @@ import {ProofRegistry} from "../contracts/core/ProofRegistry.sol";
 contract ProofRegistryFuzzTest is Test {
     ProofRegistry internal reg;
     address internal constant OWNER = address(0xA11CE);
+    address internal constant VERIFIER = address(0xCAFE);
+    address internal constant CHALLENGER = address(0xC4A1);
+    bytes32 internal constant ASSET = keccak256("fuzz/asset");
 
     function setUp() public {
         reg = new ProofRegistry(OWNER);
+        vm.startPrank(OWNER);
+        reg.setVerifier(ASSET, VERIFIER, true);
+        reg.setChallenger(ASSET, CHALLENGER, true);
+        vm.stopPrank();
     }
 
     /// @notice `attachProof` never accepts more than MAX_DEPENDENCIES; n ≤ 16 succeeds.
@@ -76,5 +83,58 @@ contract ProofRegistryFuzzTest is Test {
         if (head.length > 0) {
             assertEq(head, metadata[0:head.length]);
         }
+    }
+
+    /// @notice Any overlapping bits between `setMask` and `clearMask` always revert.
+    function testFuzz_ConflictingMasksAlwaysRevert(uint256 setMask, uint256 clearMask) public {
+        vm.assume((setMask & clearMask) != 0);
+        bytes32[] memory none = new bytes32[](0);
+        bytes32 pid = reg.attachProof(ASSET, keccak256("overlap"), "", none);
+
+        vm.prank(OWNER);
+        vm.expectRevert(ProofRegistry.ConflictingFlagMasks.selector);
+        reg.setProofFlags(pid, setMask, clearMask);
+    }
+
+    /// @notice Any unsupported bit in 2..255 always reverts on base `ProofRegistry`, even for owner.
+    function testFuzz_UnsupportedBitsAlwaysRevert(uint256 rawSet, uint256 rawClear) public {
+        // Construct arbitrary disjoint masks deterministically (zero assume rejections).
+        // Strip FLAG_VERIFIED (bit 1) so owner auth passes and we specifically hit UnsupportedFlagBit.
+        uint256 setMask = rawSet & ~uint256(2);
+        uint256 clearMask = (rawClear & ~setMask) & ~uint256(2);
+        if (((setMask | clearMask) & ~uint256(3)) == 0) {
+            setMask |= (1 << 2);
+        }
+
+        bytes32[] memory none = new bytes32[](0);
+        bytes32 pid = reg.attachProof(ASSET, keccak256("unsupported"), "", none);
+
+        vm.prank(OWNER);
+        vm.expectRevert(ProofRegistry.UnsupportedFlagBit.selector);
+        reg.setProofFlags(pid, setMask, clearMask);
+    }
+
+    /// @notice Disjoint verifier (`FLAG_VERIFIED`) and challenger (`FLAG_FLAGGED`) calls commute in both orders.
+    function testFuzz_DisjointVerifierAndChallengerCommute(bool flagFirst) public {
+        bytes32[] memory none = new bytes32[](0);
+        bytes32 pid = reg.attachProof(ASSET, keccak256("commute"), "", none);
+
+        uint256 verifiedFlag = reg.FLAG_VERIFIED();
+        uint256 flaggedFlag = reg.FLAG_FLAGGED();
+
+        if (flagFirst) {
+            vm.prank(CHALLENGER);
+            reg.setProofFlags(pid, flaggedFlag, 0);
+            vm.prank(VERIFIER);
+            reg.setProofFlags(pid, verifiedFlag, 0);
+        } else {
+            vm.prank(VERIFIER);
+            reg.setProofFlags(pid, verifiedFlag, 0);
+            vm.prank(CHALLENGER);
+            reg.setProofFlags(pid, flaggedFlag, 0);
+        }
+
+        (,,,,,,,, uint256 finalFlags) = reg.getProof(pid);
+        assertEq(finalFlags, verifiedFlag | flaggedFlag);
     }
 }

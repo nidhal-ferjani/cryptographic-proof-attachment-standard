@@ -5,7 +5,18 @@ The specification itself is versioned in `EIP-XXXX.md`.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [draft-v0.2.0] - 2026-11-28
+
+Revision addressing community peer review on Ethereum Magicians (`#30541`) and `ethereum/ERCs#2238`.
+
+### Changed
+- **`IERCXXXX.setProofFlags` switched to disjoint masks (`setMask, clearMask`)** — replaces whole-word `setProofFlags(bytes32, uint256)` with `setProofFlags(bytes32 proofId, uint256 setMask, uint256 clearMask)` (`newFlags = (oldFlags | setMask) & ~clearMask`), reverting `ConflictingFlagMasks()` when `(setMask & clearMask) != 0` and eliminating multi-role verifier/challenger race conditions. ERC-165 interface ID updated from `0x7118c651` to `0x1d613507`.
+- **Per-`(assetId, submitter)` `attachNonce`** — `ProofRegistry` now derives `proofId` using `submitterNonce[assetId][msg.sender]` (initialized to `0`, incremented atomically on successful attach, unchanged on revert), preventing third-party front-running of same-block precomputed dependencies.
+- **Separated challenger role for `FLAG_FLAGGED`** — `ProofRegistry` introduces `isChallenger[assetId][addr]` (`setChallenger`) so raising `FLAG_FLAGGED` requires challenger or owner authorization (verifiers are not challengers by default; clearing stays owner-only).
+- **Explicit unsupported-bit policy (`2..255`)** — base `ProofRegistry` reverts `UnsupportedFlagBit()` on any bit in `2..255` and exposes an overridable `_authorizeCustomFlags` hook for extensions.
+
+### Added
+- Adversarial unit and 10k-run fuzz tests covering nonce front-running, `FLAG_FLAGGED` griefing and role separation, concurrent disjoint-mask commutativity in both execution orders, overlapping masks, unauthorized vs authorized no-ops, unsupported bits `2..255`, and custom extension hooks.
 
 ## [draft-v0.1.0] - 2026-11-27
 

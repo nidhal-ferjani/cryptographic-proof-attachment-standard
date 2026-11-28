@@ -21,6 +21,7 @@ contract ProofRegistryGasTest is Test {
     address internal owner = address(0xA11CE);
     address internal alice = address(0xA1);
     address internal verifier = address(0xCAFE);
+    address internal challenger = address(0xC4A1);
 
     bytes32 internal constant ASSET = keccak256("gas/asset");
     bytes32 internal constant ASSET_50 = keccak256("gas/asset-50");
@@ -30,8 +31,10 @@ contract ProofRegistryGasTest is Test {
 
     function setUp() public {
         reg = new ProofRegistry(owner);
-        vm.prank(owner);
+        vm.startPrank(owner);
         reg.setVerifier(ASSET, verifier, true);
+        reg.setChallenger(ASSET, challenger, true);
+        vm.stopPrank();
 
         bytes32[] memory none = new bytes32[](0);
         for (uint256 i; i < 16; ++i) {
@@ -120,7 +123,7 @@ contract ProofRegistryGasTest is Test {
         uint256 verifiedFlag = reg.FLAG_VERIFIED();
         uint256 g0 = gasleft();
         vm.prank(verifier);
-        reg.setProofFlags(pid, verifiedFlag);
+        reg.setProofFlags(pid, verifiedFlag, 0);
         emit log_named_uint("gas:setFlags:verified", g0 - gasleft());
     }
 
@@ -128,20 +131,20 @@ contract ProofRegistryGasTest is Test {
         bytes32 pid = seeds[0];
         uint256 flaggedFlag = reg.FLAG_FLAGGED();
         uint256 g0 = gasleft();
-        vm.prank(alice);
-        reg.setProofFlags(pid, flaggedFlag);
+        vm.prank(challenger);
+        reg.setProofFlags(pid, flaggedFlag, 0);
         emit log_named_uint("gas:setFlags:flagged", g0 - gasleft());
     }
 
     function test_Gas_SetProofFlags_FlaggedClear() public {
         bytes32 pid = seeds[0];
         uint256 flaggedFlag = reg.FLAG_FLAGGED();
-        vm.prank(alice);
-        reg.setProofFlags(pid, flaggedFlag);
+        vm.prank(challenger);
+        reg.setProofFlags(pid, flaggedFlag, 0);
 
         uint256 g0 = gasleft();
         vm.prank(owner);
-        reg.setProofFlags(pid, 0);
+        reg.setProofFlags(pid, 0, flaggedFlag);
         emit log_named_uint("gas:setFlags:clear", g0 - gasleft());
     }
 

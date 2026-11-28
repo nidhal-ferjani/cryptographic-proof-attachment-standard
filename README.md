@@ -7,8 +7,8 @@
 [![Spec: CC0](https://img.shields.io/badge/spec-CC0--1.0-lightgrey.svg)](./LICENSE-SPEC)
 
 > **Draft ERC** (`status: Draft`). Placeholder **ERC-XXXX** (`EIP-XXXX.md`,
-> `IERCXXXX`, ERC-165 `0x7118c651`) until a number is assigned through the
-> Ethereum ERCs process. Snapshot tag: **`draft-v0.1.0`**.
+> `IERCXXXX`, ERC-165 `0x1d613507`) until a number is assigned through the
+> Ethereum ERCs process. Snapshot tag: **`draft-v0.1.0`** (working draft on `main`).
 >
 > This repository hosts the CC0-1.0 draft specification and a MIT reference
 > registry implementation.
@@ -131,17 +131,17 @@ optimizer 200 runs. Source of truth: `test/ProofRegistry.gas.t.sol` via
 
 | Operation | Gas (exact) | Base L2 @ 0.01 gwei |
 |---|---|---|
-| `attachProof`, 0 deps, 0 B meta | 180,939 | ~$0.0018 |
-| `attachProof`, 0 deps, 32 B meta | 223,666 | ~$0.0022 |
-| `attachProof`, 4 deps, 64 B meta | 365,468 | ~$0.0037 |
-| `attachProof`, 8 deps, 128 B meta | 487,668 | ~$0.0049 |
-| `attachProof`, 16 deps, 256 B meta | 687,733 | ~$0.0069 |
-| `setProofFlags` — raise `FLAG_FLAGGED` | 32,490 | ~$0.00032 |
-| `setProofFlags` — set `FLAG_VERIFIED` | 36,794 | ~$0.00037 |
-| `setProofFlags` — clear flags (owner) | 8,208 | ~$0.000082 |
+| `attachProof`, 0 deps, 0 B meta | 186,145 | ~$0.0019 |
+| `attachProof`, 0 deps, 32 B meta | 228,872 | ~$0.0023 |
+| `attachProof`, 4 deps, 64 B meta | 370,674 | ~$0.0037 |
+| `attachProof`, 8 deps, 128 B meta | 492,874 | ~$0.0049 |
+| `attachProof`, 16 deps, 256 B meta | 692,939 | ~$0.0069 |
+| `setProofFlags` — raise `FLAG_FLAGGED` (challenger) | 39,045 | ~$0.00039 |
+| `setProofFlags` — set `FLAG_VERIFIED` (verifier) | 36,888 | ~$0.00037 |
+| `setProofFlags` — clear `FLAG_FLAGGED` (owner) | 6,254 | ~$0.000063 |
 | `getProof` (B-hybrid, no body) | 27,100 | view / free |
-| `proofExists` | 7,596 | view / free |
-| `getAssetProofs` (50 proofs) | 140,160 | view / free |
+| `proofExists` | 7,618 | view / free |
+| `getAssetProofs` (50 proofs) | 140,182 | view / free |
 
 L2 cost estimate assumes ETH = $3,000, effective gas price = 0.01 gwei (Base/Optimism/Arbitrum
 typical). Update ETH price to recompute. Authoritative numbers come from
@@ -160,9 +160,9 @@ mirror the **Test Cases** section of the EIP draft:
 4. Direct self-reference reverts
 5. Metadata cap (`> MAX_METADATA_LEN()` reverts; equal to cap succeeds; cap MUST be `>= 256` and `<= 65535`)
 6. Pagination boundaries
-7. Flag authorization (`FLAG_VERIFIED` gated)
+7. Flag authorization & disjoint masks (`FLAG_VERIFIED` verifier-gated, `FLAG_FLAGGED` challenger/resolver-gated, overlapping masks revert, concurrent disjoint masks commute)
 8. Non-existent proof reads behave as specified
-9. ERC-165 reports the interface (`0x7118c651`)
+9. ERC-165 reports the interface (`0x1d613507`)
 
 ## Integrations & related work
 

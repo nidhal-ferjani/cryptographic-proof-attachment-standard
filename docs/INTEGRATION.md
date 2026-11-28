@@ -22,7 +22,7 @@ sequenceDiagram
     R-->>S: proofId
     R--)C: ProofAttached event
 
-    V->>R: setProofFlags(proofId, FLAG_VERIFIED)
+    V->>R: setProofFlags(proofId, FLAG_VERIFIED, 0)
     R-->>R: check isVerifier[assetId][V]
     R--)C: ProofFlagsUpdated event
 
@@ -115,12 +115,17 @@ That's enough to materialize the full DAG and recover the metadata body without
 
 ## 7. Authorization choices
 
-The reference implementation gates `FLAG_VERIFIED` behind a per-`assetId`
-verifier role and gates `FLAG_FLAGGED` clearing behind the contract owner.
+The reference implementation enforces separation of duties across three roles:
+- per-`assetId` `isVerifier` controls `FLAG_VERIFIED` (bit 1),
+- per-`assetId` `isChallenger` (or `owner`) may raise `FLAG_FLAGGED` (bit 0),
+- `owner` (dispute resolver) clears `FLAG_FLAGGED` and manages roles.
+Unsupported bits in `2..255` revert `UnsupportedFlagBit()` by default; extensions
+can opt in bit-by-bit by overriding `_authorizeCustomFlags`.
+
 Real deployments will typically replace this with:
 
-- a multisig / governance contract as `owner`,
-- a verifier registry keyed by domain (e.g. a DAO of curators),
+- a multisig / governance contract as `owner` / dispute resolver,
+- a verifier registry and separate challenger / bonded-dispute module keyed by domain,
 - optional submitter allow-lists if `attachProof` itself must be gated.
 
 See `contracts/core/ProofRegistry.sol` for the smallest credible reference,
