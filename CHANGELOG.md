@@ -1,9 +1,18 @@
 # Changelog
 
 All notable changes to the reference implementation are documented here.
-The specification itself is versioned in `EIP-XXXX.md`.
+The specification itself is versioned in `ERC-8524.md`.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [draft-v0.3.0] - 2026-11-29
+
+Official sequential ERC number **`ERC-8524`** assigned on `ethereum/ERCs#2238`.
+
+### Changed
+- Renamed specification file `EIP-XXXX.md` to `ERC-8524.md` and Solidity interface `contracts/interfaces/IERCXXXX.sol` (`IERCXXXX`) to `contracts/interfaces/IERC8524.sol` (`IERC8524`).
+- Updated `eip: 8524` and canonical Ethereum Magicians `discussions-to` URL (`erc-8524-cryptographic-proof-attachment/30541`).
+- ERC-165 interface ID remains unchanged at **`0x1d613507`** (interface name does not affect ABI selectors).
 
 ## [draft-v0.2.0] - 2026-11-28
 

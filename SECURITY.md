@@ -21,7 +21,7 @@ disclosure plan within **7 days** for high/critical severities.
 In scope:
 
 - Anything under `contracts/` in the latest tag.
-- Anything that contradicts the normative spec in `EIP-XXXX.md`.
+- Anything that contradicts the normative spec in `ERC-8524.md`.
 
 Out of scope:
 

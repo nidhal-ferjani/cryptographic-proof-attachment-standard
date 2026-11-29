@@ -1,10 +1,10 @@
-# ERC-XXXX — Frequently Asked Questions
+# ERC-8524 — Frequently Asked Questions
 
-> Non-normative. The authoritative text is [`EIP-XXXX.md`](../EIP-XXXX.md).
+> Non-normative. The authoritative text is [`ERC-8524.md`](../ERC-8524.md).
 
 ## Why not just use EAS / Verax / Sign Protocol?
 
-Attestation frameworks encode *who said what about whom*. ERC-XXXX encodes
+Attestation frameworks encode *who said what about whom*. ERC-8524 encodes
 *which cryptographic artifact is bound to an asset, and which other artifacts
 it depends on*, with a bounded on-chain DAG and reserved verification flag
 semantics consumable by generic indexers. The two are complementary, not
@@ -122,5 +122,5 @@ cross-chain storage-slot recovery (Receiver, `StateProver` routes, MPT / SMT
 rollup state provers). This ERC is a **local** attach/lookup ABI for proofs bound
 to assets. It does not define hop routes or per-chain provers.
 
-Cross-chain *import* of an ERC-XXXX binding is **out of scope**. A chain MAY
+Cross-chain *import* of an ERC-8524 binding is **out of scope**. A chain MAY
 implement only this ERC. Slot recovery, if any, is ERC-7888 — not this interface.

@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2025-2026 Nidhal Ferjani and ERC-XXXX contributors
+Copyright (c) 2025-2026 Nidhal Ferjani and ERC-8524 contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -40,10 +40,10 @@ MIT (this License) — reference implementation and tests:
 
 CC0-1.0 (see LICENSE-SPEC) — specification and standard interface:
 
-  - EIP-XXXX.md
+  - ERC-8524.md
   - specification/
   - docs/
-  - contracts/interfaces/          (IERCXXXX.sol — EIP interface)
+  - contracts/interfaces/          (IERC8524.sol — EIP interface)
 
 Third-party `lib/` (forge-std, OpenZeppelin) retain their original licenses.
 They are not licensed under MIT by this file.

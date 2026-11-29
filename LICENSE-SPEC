@@ -1,14 +1,14 @@
-This file is the CC0 1.0 Universal legal code for the Draft ERC-XXXX
+This file is the CC0 1.0 Universal legal code for the Draft ERC-8524
 specification and standard interface. The reference implementation is MIT
 (see LICENSE). If this file and a header disagree, the SPDX-License-Identifier
 in the file controls.
 
 Current CC0-1.0 paths:
 
-  - EIP-XXXX.md
+  - ERC-8524.md
   - specification/
   - docs/
-  - contracts/interfaces/          (IERCXXXX.sol)
+  - contracts/interfaces/          (IERC8524.sol)
 
 -----------------------------------------------------------------------------
 

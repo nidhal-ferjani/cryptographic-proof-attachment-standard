@@ -1,9 +1,9 @@
 # Worked Examples
 
-This document collects worked use-cases for ERC-XXXX. Example 1 ships with a
+This document collects worked use-cases for ERC-8524. Example 1 ships with a
 runnable Solidity contract under `contracts/examples/` and a test under
 `test/examples/`; Examples 2–5 are integration blueprints built on the same
-`IERCXXXX` surface.
+`IERC8524` surface.
 
 ---
 
@@ -19,7 +19,7 @@ custody history) to a specific NFT.
   previous attestation.
 
 Result: any wallet or marketplace can show the verified provenance graph for
-a token by querying a single ERC-XXXX registry, regardless of which artist /
+a token by querying a single ERC-8524 registry, regardless of which artist /
 gallery created the original attestation.
 
 Reference: [`contracts/examples/NFTAuthenticity.sol`](../contracts/examples/NFTAuthenticity.sol).

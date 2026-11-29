@@ -1,4 +1,4 @@
-# Cryptographic Proof Attachment Standard
+# ERC-8524: Cryptographic Proof Attachment
 
 [![CI](https://github.com/nidhal-ferjani/cryptographic-proof-attachment-standard/actions/workflows/ci.yml/badge.svg)](./.github/workflows/ci.yml)
 [![Lint](https://github.com/nidhal-ferjani/cryptographic-proof-attachment-standard/actions/workflows/lint.yml/badge.svg)](./.github/workflows/lint.yml)
@@ -6,9 +6,9 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![Spec: CC0](https://img.shields.io/badge/spec-CC0--1.0-lightgrey.svg)](./LICENSE-SPEC)
 
-> **Draft ERC** (`status: Draft`). Placeholder **ERC-XXXX** (`EIP-XXXX.md`,
-> `IERCXXXX`, ERC-165 `0x1d613507`) until a number is assigned through the
-> Ethereum ERCs process. Snapshot tag: **`draft-v0.1.0`** (working draft on `main`).
+> **ERC-8524** (`status: Draft`, [`ERC-8524.md`](./ERC-8524.md), `IERC8524`,
+> ERC-165 `0x1d613507`). Assigned on [`ethereum/ERCs#2238`](https://github.com/ethereum/ERCs/pull/2238).
+> Snapshot tag: **`draft-v0.3.0`** (working draft on `main`).
 >
 > This repository hosts the CC0-1.0 draft specification and a MIT reference
 > registry implementation.
@@ -78,23 +78,23 @@ This standard is **complementary** to attestation frameworks (EAS, Verax,
 Sign Protocol), not a replacement:
 
 - Attestations encode "*who said what about whom*".
-- ERC-XXXX encodes "*which cryptographic artifact is bound to an asset, and
+- ERC-8524 encodes "*which cryptographic artifact is bound to an asset, and
   which other artifacts it depends on*".
 
-The two compose: an ERC-XXXX `metadata` payload MAY point to an attestation
-UID, and an attestation MAY reference an ERC-XXXX `proofId`.
+The two compose: an ERC-8524 `metadata` payload MAY point to an attestation
+UID, and an attestation MAY reference an ERC-8524 `proofId`.
 
-See the full specification → [`EIP-XXXX.md`](./EIP-XXXX.md).
+See the full specification → [`ERC-8524.md`](./ERC-8524.md).
 
 ## Repository layout
 
 ```
 cryptographic-proof-attachment-standard/
-├── EIP-XXXX.md           # Normative ERC draft (CC0-1.0)
+├── ERC-8524.md           # Normative ERC draft (CC0-1.0)
 ├── assets/               # Architecture diagrams (dark / light SVG)
 ├── specification/        # FAQ (non-normative)
 ├── contracts/
-│   ├── interfaces/       # IERCXXXX.sol (CC0-1.0)
+│   ├── interfaces/       # IERC8524.sol (CC0-1.0)
 │   ├── core/             # ProofRegistry.sol — MIT reference impl
 │   ├── extensions/       # Merkle-batching helper (MIT)
 │   └── examples/         # Worked use-case (NFT authenticity) (MIT)
@@ -173,13 +173,13 @@ mirror the **Test Cases** section of the EIP draft:
   MPT and sparse Merkle / ZK state provers). This ERC does **not** specify that
   transport, nor how a foreign binding is recorded on a destination chain.
 - **Rollup dispute games** — Optimism `FaultDisputeGame`, Arbitrum
-  `ChallengeManager`, zkSync `Verifier`. Each MAY expose a thin ERC-XXXX
+  `ChallengeManager`, zkSync `Verifier`. Each MAY expose a thin ERC-8524
   facade for uniform indexer support.
 
 ## Status
 
-Draft. Discussion thread on Ethereum Magicians:
-[Draft ERC: Cryptographic Proof Attachment Standard](https://ethereum-magicians.org/t/draft-erc-cryptographic-proof-attachment-standard/30541).  
+Draft (**ERC-8524**). Discussion thread on Ethereum Magicians:
+[ERC-8524: Cryptographic Proof Attachment](https://ethereum-magicians.org/t/erc-8524-cryptographic-proof-attachment/30541).  
 Ethereum ERCs pull request: [`ethereum/ERCs#2238`](https://github.com/ethereum/ERCs/pull/2238).
 
 ## License
@@ -188,12 +188,12 @@ EIP process split. SPDX in each file controls if a map and a header disagree.
 
 | Path | License |
 |------|---------|
-| `EIP-XXXX.md`, `specification/`, `docs/` | [CC0-1.0](./LICENSE-SPEC) |
-| `contracts/interfaces/IERCXXXX.sol` | [CC0-1.0](./LICENSE-SPEC) |
+| `ERC-8524.md`, `specification/`, `docs/` | [CC0-1.0](./LICENSE-SPEC) |
+| `contracts/interfaces/IERC8524.sol` | [CC0-1.0](./LICENSE-SPEC) |
 | `contracts/core/`, `contracts/extensions/`, `contracts/examples/`, `test/`, `script/` | [MIT](./LICENSE) |
 | `lib/` | upstream (forge-std, OpenZeppelin) — not relicensed |
 
-See [`NOTICE`](./NOTICE). Copyright holder: **Nidhal Ferjani** and ERC-XXXX contributors.
+See [`NOTICE`](./NOTICE). Copyright holder: **Nidhal Ferjani** and ERC-8524 contributors.
 
 ## Acknowledgements
 
