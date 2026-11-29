@@ -5,6 +5,17 @@ The specification itself is versioned in `ERC-8524.md`.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [draft-v0.3.1] - 2026-11-29
+
+Follow-up hardening addressing Ethereum Magicians `#30541` feedback (`@Revinand` and `@Zealynx`).
+
+### Changed
+- **Fixed `bytes32` asset-type tags in recommended `assetId` formulas** — prefixed recommended `assetId` derivations in `ERC-8524.md`, `NFTAuthenticity.sol`, `docs/INTEGRATION.md`, and `docs/EXAMPLES.md` with compile-time type tags (`keccak256("ERC8524.asset.<kind>")`) to prevent cross-type ABI encoding collisions (e.g. `abi.encode(chainId, blockNumber)` vs. `abi.encode(chainId, contractAddress)`).
+- **Mandatory revert on unsupported flag bits & optional `SUPPORTED_FLAGS()` discovery** — tightened `ERC-8524.md` so setting or clearing any unsupported bit in `setMask | clearMask` MUST revert (preventing retroactive bit-squatting), added optional `SUPPORTED_FLAGS` to `§ Constants`, and exposed `virtual SUPPORTED_FLAGS()` (`0x03` by default) as a single top-of-function gate in `ProofRegistry.setProofFlags`. ERC-165 interface ID remains unchanged at **`0x1d613507`**.
+
+### Added
+- Regression tests covering cross-type `assetId` non-collision (`block #1` vs. `address(1)`) in `test/examples/NFTAuthenticity.t.sol` and `SUPPORTED_FLAGS()` discovery/enforcement in `test/ProofRegistry.t.sol`.
+
 ## [draft-v0.3.0] - 2026-11-29
 
 Official sequential ERC number **`ERC-8524`** assigned on `ethereum/ERCs#2238`.

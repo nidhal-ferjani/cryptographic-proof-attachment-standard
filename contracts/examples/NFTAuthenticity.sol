@@ -7,6 +7,8 @@ import {IERC8524} from "../interfaces/IERC8524.sol";
 /// @notice Demonstrates how a contract attaches authenticity proofs to NFTs
 ///         using a domain-separated `assetId` and an external ERC-8524 registry.
 contract NFTAuthenticity {
+    bytes32 public constant ASSET_TYPE_TOKEN = keccak256("ERC8524.asset.token");
+
     IERC8524 public immutable registry;
 
     event Attested(address indexed nftContract, uint256 indexed tokenId, bytes32 proofId);
@@ -15,9 +17,9 @@ contract NFTAuthenticity {
         registry = registry_;
     }
 
-    /// @dev Recommended `assetId` derivation for NFTs: chain + contract + tokenId.
+    /// @dev Recommended `assetId` derivation for tokens: type tag + chain + contract + tokenId.
     function assetIdFor(address nftContract, uint256 tokenId) public view returns (bytes32) {
-        return keccak256(abi.encode(block.chainid, nftContract, tokenId));
+        return keccak256(abi.encode(ASSET_TYPE_TOKEN, block.chainid, nftContract, tokenId));
     }
 
     /// @notice Attach an authenticity proof (e.g. signed COA hash) to an NFT.

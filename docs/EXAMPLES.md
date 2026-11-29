@@ -12,7 +12,7 @@ runnable Solidity contract under `contracts/examples/` and a test under
 **Goal:** bind a signed certificate-of-authenticity (and its full chain-of-
 custody history) to a specific NFT.
 
-- `assetId = keccak256(chainId, nftContract, tokenId)` → safe across markets.
+- `assetId = keccak256(abi.encode(keccak256("ERC8524.asset.token"), chainId, nftContract, tokenId))` → safe across markets and asset types.
 - `proofHash = keccak256(coaBytes)` where `coaBytes` is the signed COA blob.
 - `metadata = ipfsCid` pointing to the COA itself.
 - `dependencies = [prevOwnerProofId]` linking each transfer back to the
@@ -30,8 +30,8 @@ Reference: [`contracts/examples/NFTAuthenticity.sol`](../contracts/examples/NFTA
 
 **Goal:** a diploma is valid iff every constituent course passed.
 
-- `assetId(diploma) = keccak256(chainId, issuer, student, "DIPLOMA")`
-- Per course: `assetId(course_i) = keccak256(chainId, issuer, student, "COURSE", i)`
+- `assetId(diploma) = keccak256(abi.encode(keccak256("ERC8524.asset.credential"), chainId, issuer, student, "DIPLOMA"))`
+- Per course: `assetId(course_i) = keccak256(abi.encode(keccak256("ERC8524.asset.credential"), chainId, issuer, student, "COURSE", i))`
 - Each course attaches an exam-grade proof (`proofHash = keccak256(gradesheet)`).
 - The diploma proof passes all `proofId(course_i)` as dependencies (≤16).
 - For programs > 16 courses, group courses by semester using Merkle batching.
@@ -77,7 +77,7 @@ graph LR
 **Goal:** track which Solidity contracts have a current security audit, and
 which derivative protocols inherit a "verified" state from that audit.
 
-- `assetId = keccak256(chainId, contractAddress)`
+- `assetId = keccak256(abi.encode(keccak256("ERC8524.asset.contract"), chainId, contractAddress))`
 - `proofHash = keccak256(auditReportPDF)`
 - Auditor role is set as the verifier for that `assetId`; only they can set
   `FLAG_VERIFIED`.
@@ -90,7 +90,7 @@ which derivative protocols inherit a "verified" state from that audit.
 
 **Goal:** expose a uniform ABI for proof state across L2 dispute games.
 
-- `assetId = keccak256(chainId, blockNumber)` for the disputed block.
+- `assetId = keccak256(abi.encode(keccak256("ERC8524.asset.block"), chainId, blockNumber))` for the disputed block.
 - `proofHash` = hash of the fault-proof transcript.
 - Wallets and explorers index the same `ProofAttached` /
   `ProofFlagsUpdated` events regardless of whether the underlying rollup is

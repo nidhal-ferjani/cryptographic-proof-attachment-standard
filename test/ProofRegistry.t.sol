@@ -6,15 +6,17 @@ import {ProofRegistry} from "../contracts/core/ProofRegistry.sol";
 import {IERC8524} from "../contracts/interfaces/IERC8524.sol";
 import {IERC165} from "@openzeppelin/contracts/utils/introspection/IERC165.sol";
 
-/// @dev Minimal extension demonstrating opt-in custom flag bit authorization via hook.
+/// @dev Minimal extension demonstrating opt-in custom flag bit declaration and authorization.
 contract CustomFlagRegistry is ProofRegistry {
     uint256 public constant FLAG_CUSTOM_AUDIT = 1 << 2;
 
     constructor(address initialOwner) ProofRegistry(initialOwner) {}
 
-    function _authorizeCustomFlags(bytes32, uint256 customSet, uint256 customClear) internal view override {
-        uint256 touched = customSet | customClear;
-        if ((touched & ~FLAG_CUSTOM_AUDIT) != 0) revert UnsupportedFlagBit();
+    function SUPPORTED_FLAGS() public pure override returns (uint256) {
+        return _RESERVED_FLAGS_MASK | FLAG_CUSTOM_AUDIT;
+    }
+
+    function _authorizeCustomFlags(bytes32, uint256, uint256) internal view override {
         if (msg.sender != owner) revert NotOwner();
     }
 }
@@ -445,6 +447,8 @@ contract ProofRegistryTest is Test {
     }
 
     function test_SetProofFlags_UnsupportedBitsRevert() public {
+        assertEq(reg.SUPPORTED_FLAGS(), reg.FLAG_FLAGGED() | reg.FLAG_VERIFIED());
+
         bytes32[] memory none = new bytes32[](0);
         vm.prank(alice);
         bytes32 pid = reg.attachProof(ASSET, keccak256("h"), "", none);
@@ -466,6 +470,7 @@ contract ProofRegistryTest is Test {
         bytes32 pid = ext.attachProof(ASSET, keccak256("ext"), "", none);
 
         uint256 bit2 = ext.FLAG_CUSTOM_AUDIT();
+        assertEq(ext.SUPPORTED_FLAGS(), ext.FLAG_FLAGGED() | ext.FLAG_VERIFIED() | bit2);
 
         // Non-owner cannot set bit 2.
         vm.prank(bob);
