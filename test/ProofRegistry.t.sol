@@ -3,7 +3,7 @@ pragma solidity ^0.8.20;
 
 import {Test} from "forge-std/Test.sol";
 import {ProofRegistry} from "../contracts/core/ProofRegistry.sol";
-import {IERCXXXX} from "../contracts/interfaces/IERCXXXX.sol";
+import {IERC8524} from "../contracts/interfaces/IERC8524.sol";
 import {IERC165} from "@openzeppelin/contracts/utils/introspection/IERC165.sol";
 
 /// @dev Minimal extension demonstrating opt-in custom flag bit authorization via hook.
@@ -19,7 +19,7 @@ contract CustomFlagRegistry is ProofRegistry {
     }
 }
 
-/// @notice Covers the 9 mandatory test cases in EIP-XXXX, B-hybrid head alignment,
+/// @notice Covers the 9 mandatory test cases in ERC-8524, B-hybrid head alignment,
 ///         and adversarial nonce / flag-mask / role-separation / extension scenarios.
 contract ProofRegistryTest is Test {
     ProofRegistry internal reg;
@@ -30,7 +30,7 @@ contract ProofRegistryTest is Test {
     address internal challenger = address(0xC4A1);
 
     bytes32 internal constant ASSET = keccak256("asset/1");
-    bytes4 internal constant IERCXXXX_ID = 0x1d613507;
+    bytes4 internal constant IERC8524_ID = 0x1d613507;
 
     event ProofAttached(
         bytes32 indexed assetId,
@@ -509,13 +509,13 @@ contract ProofRegistryTest is Test {
     // ------------------------------------------------------------------
     // 9. ERC-165
     // ------------------------------------------------------------------
-    function test_SupportsInterface_IERCXXXX_and_IERC165() public view {
-        bytes4 computed = IERCXXXX.attachProof.selector ^ IERCXXXX.setProofFlags.selector
-            ^ IERCXXXX.getProof.selector ^ IERCXXXX.getAssetProofs.selector ^ IERCXXXX.proofExists.selector
-            ^ IERCXXXX.getProofCount.selector ^ IERCXXXX.MAX_METADATA_LEN.selector;
-        assertEq(computed, IERCXXXX_ID);
-        assertEq(type(IERCXXXX).interfaceId, IERCXXXX_ID);
-        assertTrue(reg.supportsInterface(IERCXXXX_ID));
+    function test_SupportsInterface_IERC8524_and_IERC165() public view {
+        bytes4 computed = IERC8524.attachProof.selector ^ IERC8524.setProofFlags.selector
+            ^ IERC8524.getProof.selector ^ IERC8524.getAssetProofs.selector ^ IERC8524.proofExists.selector
+            ^ IERC8524.getProofCount.selector ^ IERC8524.MAX_METADATA_LEN.selector;
+        assertEq(computed, IERC8524_ID);
+        assertEq(type(IERC8524).interfaceId, IERC8524_ID);
+        assertTrue(reg.supportsInterface(IERC8524_ID));
         assertTrue(reg.supportsInterface(type(IERC165).interfaceId));
         assertFalse(reg.supportsInterface(0xffffffff));
     }

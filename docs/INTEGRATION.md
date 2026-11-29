@@ -1,6 +1,6 @@
 # Integration Guide
 
-This guide shows how to integrate ERC-XXXX into an existing application
+This guide shows how to integrate ERC-8524 into an existing application
 without modifying your token / asset contracts.
 
 ## End-to-end flow
@@ -67,11 +67,11 @@ chains never collides.
 ## 3. Attach a proof
 
 ```solidity
-import {IERCXXXX} from "cryptographic-proof-attachment-standard/contracts/interfaces/IERCXXXX.sol";
+import {IERC8524} from "cryptographic-proof-attachment-standard/contracts/interfaces/IERC8524.sol";
 
 contract MyAttester {
-    IERCXXXX public immutable registry;
-    constructor(IERCXXXX r) { registry = r; }
+    IERC8524 public immutable registry;
+    constructor(IERC8524 r) { registry = r; }
 
     function publish(bytes32 assetId, bytes calldata proofBytes, bytes calldata ipfsCid)
         external returns (bytes32 proofId)

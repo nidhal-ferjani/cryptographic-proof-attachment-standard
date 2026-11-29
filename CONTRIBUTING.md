@@ -1,6 +1,6 @@
-# Contributing to ERC-XXXX
+# Contributing to ERC-8524
 
-Thanks for taking the time to contribute. This repository hosts the **Draft** ERC-XXXX specification (CC0) and a MIT
+Thanks for taking the time to contribute. This repository hosts the **Draft** ERC-8524 specification (CC0) and a MIT
 reference implementation. Discussions about the standard itself happen on
 [Ethereum Magicians](https://ethereum-magicians.org); discussions about the
 reference code happen in GitHub Issues and PRs here.
@@ -45,11 +45,11 @@ New files follow the same split as [`NOTICE`](./NOTICE):
 
 | Kind | SPDX |
 |------|------|
-| Spec / Magicians text (`EIP-XXXX.md`, `specification/`, `docs/`) | `CC0-1.0` |
+| Spec / Magicians text (`ERC-8524.md`, `specification/`, `docs/`) | `CC0-1.0` |
 | Standard interface (`contracts/interfaces/`) | `CC0-1.0` |
 | Reference impl, extensions, examples, tests, scripts | `MIT` |
 
-Keep all specification files and `IERCXXXX.sol` under `CC0-1.0`, and all reference code under `MIT`. Do not relicense `lib/`.
+Keep all specification files and `IERC8524.sol` under `CC0-1.0`, and all reference code under `MIT`. Do not relicense `lib/`.
 
 ## Security
 

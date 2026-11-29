@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-import {IERCXXXX} from "../interfaces/IERCXXXX.sol";
+import {IERC8524} from "../interfaces/IERC8524.sol";
 
-/// @title NFTAuthenticity — Worked example of ERC-XXXX for NFT provenance.
+/// @title NFTAuthenticity — Worked example of ERC-8524 for NFT provenance.
 /// @notice Demonstrates how a contract attaches authenticity proofs to NFTs
-///         using a domain-separated `assetId` and an external ERC-XXXX registry.
+///         using a domain-separated `assetId` and an external ERC-8524 registry.
 contract NFTAuthenticity {
-    IERCXXXX public immutable registry;
+    IERC8524 public immutable registry;
 
     event Attested(address indexed nftContract, uint256 indexed tokenId, bytes32 proofId);
 
-    constructor(IERCXXXX registry_) {
+    constructor(IERC8524 registry_) {
         registry = registry_;
     }
 
