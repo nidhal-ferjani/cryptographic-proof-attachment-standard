@@ -20,6 +20,19 @@ contract NFTAuthenticityTest is Test {
         bytes32 id1 = nft.assetIdFor(address(0x123), 1);
         bytes32 id2 = nft.assetIdFor(address(0x456), 1);
         assertTrue(id1 != id2);
+        assertEq(
+            id1,
+            keccak256(abi.encode(keccak256("ERC8524.asset.token"), block.chainid, address(0x123), uint256(1)))
+        );
+    }
+
+    function test_AssetTypeTagsPreventCrossTypeCollision() public view {
+        // Without an asset-type tag, abi.encode(chainId, uint256(1)) and
+        // abi.encode(chainId, address(1)) produce identical bytes on the same chain.
+        bytes32 blockId = keccak256(abi.encode(keccak256("ERC8524.asset.block"), block.chainid, uint256(1)));
+        bytes32 contractId =
+            keccak256(abi.encode(keccak256("ERC8524.asset.contract"), block.chainid, address(1)));
+        assertTrue(blockId != contractId);
     }
 
     function test_AttestAndRetrieve() public {

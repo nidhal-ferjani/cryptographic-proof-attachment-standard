@@ -89,7 +89,7 @@ stateDiagram-v2
     end note
 ```
 
-Bits 2..255 are unsupported by default on base `ProofRegistry` (reverts `UnsupportedFlagBit`) and can be opted into by extensions overriding `_authorizeCustomFlags`.
+Bits 2..255 are unsupported by default on base `ProofRegistry` (`SUPPORTED_FLAGS() == 0x03`, reverting `UnsupportedFlagBit`) and can be claimed explicitly by extensions overriding `SUPPORTED_FLAGS()` and `_authorizeCustomFlags`.
 
 ## What happens to children when a parent is flagged?
 

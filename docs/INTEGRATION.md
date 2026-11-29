@@ -52,17 +52,19 @@ forge script script/Deploy.s.sol --rpc-url $RPC_URL --broadcast
 
 ## 2. Define a domain-separated `assetId`
 
-The standard operates on opaque `bytes32` identifiers. Always include a
-domain separator so that the same numeric ID on two different contracts /
-chains never collides.
+The standard operates on opaque `bytes32` identifiers. Always include a fixed
+`bytes32` asset-type tag and domain separator so that neither different contracts
+nor different asset types with equal ABI arity can ever collide in a shared
+registry.
 
-| Asset type      | Recommended derivation                                                    |
-| --------------- | -------------------------------------------------------------------------- |
-| ERC-721 NFT     | `keccak256(abi.encode(block.chainid, nftContract, tokenId))`               |
-| ERC-1155 token  | `keccak256(abi.encode(block.chainid, nftContract, tokenId))`               |
-| L2 block        | `keccak256(abi.encode(chainId, blockNumber))`                              |
-| Credential      | `keccak256(abi.encode(block.chainid, issuer, subject, credentialType))`    |
-| Off-chain doc   | `keccak256(abi.encode(block.chainid, docNamespace, docId))`                |
+| Asset type      | Recommended derivation                                                                                           |
+| --------------- | ---------------------------------------------------------------------------------------------------------------- |
+| ERC-721 / 1155  | `keccak256(abi.encode(keccak256("ERC8524.asset.token"), block.chainid, nftContract, tokenId))`                   |
+| L2 block        | `keccak256(abi.encode(keccak256("ERC8524.asset.block"), chainId, blockNumber))`                                  |
+| Credential      | `keccak256(abi.encode(keccak256("ERC8524.asset.credential"), block.chainid, issuer, subject, credentialType))`   |
+| RWA             | `keccak256(abi.encode(keccak256("ERC8524.asset.rwa"), block.chainid, contractAddress, tokenId, jurisdictionId))` |
+| Contract code   | `keccak256(abi.encode(keccak256("ERC8524.asset.contract"), block.chainid, contractAddress))`                     |
+| Off-chain doc   | `keccak256(abi.encode(keccak256("ERC8524.asset.doc"), block.chainid, docNamespace, docId))`                      |
 
 ## 3. Attach a proof
 
@@ -119,8 +121,9 @@ The reference implementation enforces separation of duties across three roles:
 - per-`assetId` `isVerifier` controls `FLAG_VERIFIED` (bit 1),
 - per-`assetId` `isChallenger` (or `owner`) may raise `FLAG_FLAGGED` (bit 0),
 - `owner` (dispute resolver) clears `FLAG_FLAGGED` and manages roles.
-Unsupported bits in `2..255` revert `UnsupportedFlagBit()` by default; extensions
-can opt in bit-by-bit by overriding `_authorizeCustomFlags`.
+Unsupported bits (outside `SUPPORTED_FLAGS()`, which returns `0x03` by default)
+revert `UnsupportedFlagBit()`; extensions can claim bits in `2..255` explicitly
+by overriding `SUPPORTED_FLAGS()` and `_authorizeCustomFlags`.
 
 Real deployments will typically replace this with:
 

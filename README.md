@@ -8,7 +8,7 @@
 
 > **ERC-8524** (`status: Draft`, [`ERC-8524.md`](./ERC-8524.md), `IERC8524`,
 > ERC-165 `0x1d613507`). Assigned on [`ethereum/ERCs#2238`](https://github.com/ethereum/ERCs/pull/2238).
-> Snapshot tag: **`draft-v0.3.0`** (working draft on `main`).
+> Snapshot tag: **`draft-v0.3.1`** (working draft on `main`).
 >
 > This repository hosts the CC0-1.0 draft specification and a MIT reference
 > registry implementation.
@@ -131,16 +131,16 @@ optimizer 200 runs. Source of truth: `test/ProofRegistry.gas.t.sol` via
 
 | Operation | Gas (exact) | Base L2 @ 0.01 gwei |
 |---|---|---|
-| `attachProof`, 0 deps, 0 B meta | 186,145 | ~$0.0019 |
-| `attachProof`, 0 deps, 32 B meta | 228,872 | ~$0.0023 |
-| `attachProof`, 4 deps, 64 B meta | 370,674 | ~$0.0037 |
-| `attachProof`, 8 deps, 128 B meta | 492,874 | ~$0.0049 |
-| `attachProof`, 16 deps, 256 B meta | 692,939 | ~$0.0069 |
-| `setProofFlags` — raise `FLAG_FLAGGED` (challenger) | 39,045 | ~$0.00039 |
-| `setProofFlags` — set `FLAG_VERIFIED` (verifier) | 36,888 | ~$0.00037 |
-| `setProofFlags` — clear `FLAG_FLAGGED` (owner) | 6,254 | ~$0.000063 |
+| `attachProof`, 0 deps, 0 B meta | 186,167 | ~$0.0019 |
+| `attachProof`, 0 deps, 32 B meta | 228,894 | ~$0.0023 |
+| `attachProof`, 4 deps, 64 B meta | 370,696 | ~$0.0037 |
+| `attachProof`, 8 deps, 128 B meta | 492,896 | ~$0.0049 |
+| `attachProof`, 16 deps, 256 B meta | 692,961 | ~$0.0069 |
+| `setProofFlags` — raise `FLAG_FLAGGED` (challenger) | 39,102 | ~$0.00039 |
+| `setProofFlags` — set `FLAG_VERIFIED` (verifier) | 36,945 | ~$0.00037 |
+| `setProofFlags` — clear `FLAG_FLAGGED` (owner) | 6,311 | ~$0.000063 |
 | `getProof` (B-hybrid, no body) | 27,100 | view / free |
-| `proofExists` | 7,618 | view / free |
+| `proofExists` | 7,529 | view / free |
 | `getAssetProofs` (50 proofs) | 140,182 | view / free |
 
 L2 cost estimate assumes ETH = $3,000, effective gas price = 0.01 gwei (Base/Optimism/Arbitrum
